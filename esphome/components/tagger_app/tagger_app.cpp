@@ -81,6 +81,8 @@ void TaggerApp::on_tag(int reader, const std::string &uid, const std::string &fo
   this->reset_capture_();
   this->lookup_tag_(slot);
   this->resolve_();
+  if (slot == 1 && this->beep_action_)
+    this->beep_action_();  // both tags of the spool are now read
 }
 
 void TaggerApp::on_tag_removed(int reader) {

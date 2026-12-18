@@ -41,6 +41,8 @@ esphome:
           id(bus_board).write_readv(0x34, &r_ldo, 1, &ldo, 1);
           ESP_LOGI("tagger", "AXP2101 DCDC enable=0x%02X LDO enable=0x%02X", dcdc, ldo);
           id(app).set_tare_action([]() { id(tare_button).press(); });
+          // Short two-note chime when both tags of a spool have been read.
+          id(app).set_beep_action([]() { id(chime).play("both:d=16,o=6,b=200:c,e"); });
 
 esp32:
   board: esp32-s3-devkitc-1
@@ -181,6 +183,47 @@ touchscreen:
     i2c_id: bus_board
     address: 0x38
     display: lcd
+
+# ------------------------------------------------------------------ audio
+# ES8311 codec (I2C 0x18) + speaker amplifier on the board's SPK connector.
+# I2S: MCLK GPIO12, BCLK GPIO13, LRCK GPIO15, DOUT GPIO16 (to codec DSDIN).
+# The amplifier is enabled by TCA9554 EXIO7 (PA_CTRL).
+i2s_audio:
+  - id: i2s_out
+    i2s_lrclk_pin: GPIO15
+    i2s_bclk_pin: GPIO13
+    i2s_mclk_pin: GPIO12
+
+audio_dac:
+  - platform: es8311
+    id: codec
+    i2c_id: bus_board
+    address: 0x18
+
+speaker:
+  - platform: i2s_audio
+    id: spk
+    i2s_audio_id: i2s_out
+    i2s_dout_pin: GPIO16
+    dac_type: external
+    audio_dac: codec
+    sample_rate: 16000
+    bits_per_sample: 16bit
+    channel: mono
+
+switch:
+  - platform: gpio
+    id: speaker_amp
+    internal: true
+    restore_mode: ALWAYS_ON
+    pin:
+      pca9554: exio
+      number: 7
+
+rtttl:
+  id: chime
+  speaker: spk
+  gain: 0.6
 
 # ------------------------------------------------------------------ NFC
 pn532_spi:

@@ -312,6 +312,15 @@ without asking. `TaggerApp::set_battery()` shows a top-bar battery icon + %,
 with ⚡ on USB or charging, and red below 15 % on battery. Reading at the
 time: 4.10 V, 100 %, charge done on USB.
 
+## Audio chime (verified 2026‑12‑17)
+A short RTTTL chime (`both:d=16,o=6,b=200:c,e`, `rtttl` gain 0.6) plays once
+when the **second** tag of a spool latches (`TaggerApp::set_beep_action`,
+fired in `on_tag` for slot 1). Hardware: ES8311 codec at I²C 0x18 (`audio_dac`)
+and I²S MCLK GPIO12, BCLK GPIO13, LRCK GPIO15, DOUT GPIO16 → `i2s_audio`
+speaker (16 kHz, mono). The speaker amplifier is enabled by TCA9554 **EXIO7**
+(PA_CTRL), an internal `switch` that is ALWAYS_ON. A speaker is plugged into the
+board's SPK connector. There is no built-in buzzer.
+
 ## Recommendations / next steps
 **Next requested item: an on-device Wi-Fi screen** (see TODO.md). It is the
 one approved addition to the UI scope.
