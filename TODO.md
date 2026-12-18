@@ -98,6 +98,57 @@ Send weight button instead of one per reader.
   in Spoolman.
 - Lifting the spool resets the screen.
 
+## Open issue: scale (HX711) dropouts (reported 2026‑12‑17, still open)
+
+**Symptom.** The log shows bursts of
+`HX711 DOUT pin not high after reading (data 0x0)`. The screen shows
+"-- g / settling…", and readings that do arrive can be corrupt: the same
+spool was captured at 146.9 g, 183.8 g and −0.1 g.
+
+**What is known so far:**
+- It first appeared right after the audio (chime) was added. It persisted
+  after reverting the audio and in the non-audio `tools/system_check`
+  firmware, until a full power-off (PWR button). Then it worked briefly and
+  failed again.
+- 5-minute log watch (on computer USB): failures came in bursts **not**
+  correlated with tones or dimming. Clean for 40 s after power-on, then
+  on and off.
+- The user saw failures on a computer USB data connection but not on a
+  charger or battery (2026‑12‑17). The user now reports it **may still occur**,
+  so the USB explanation is not confirmed as the whole story.
+- "data 0x0 with DOUT held low" means the HX711 signals "ready" but its data
+  never clocks out: SCK not arriving, a supply/ground problem, or interference.
+
+**Hypotheses (most to least likely):**
+1. Intermittent connection: SCK (header pin 7 / GPIO38), DT (pin 5 / GPIO21),
+   HX711 VCC or GND, or the load-cell wires. Possibly disturbed when the
+   speaker and enclosure were fitted.
+2. Electrical interference on long, high-gain lines: computer USB ground loop,
+   the class-D speaker amplifier (on all the time since the chime was added),
+   backlight PWM while dimmed, or charger noise.
+3. HX711 module supply (3.3 V from header pins 31/32) sagging or noisy.
+
+**Diagnostic plan:**
+1. Get logs **without** a USB data cable: the planned web interface (live log
+   over Wi-Fi) makes this possible. Until then, judge on the screen.
+2. Wiggle test with the live log: move each HX711 wire in turn and watch
+   good/failed reads per second.
+3. Test matrix, counting failed reads per 10 min: power {battery, charger,
+   computer USB} × amplifier {always on, on only during tones (patch in
+   the discarded-volume-amp experiment)} × screen {full, dimmed}.
+4. Hardware fixes to try: reseat or replace the jumper wires, shorter or
+   twisted SCK/DT wires, 100 nF + 10 µF across HX711 VCC/GND, route the HX711
+   wires away from the speaker and amplifier, a ferrite on the USB cable.
+
+**Firmware mitigations (independent of the root cause):**
+- After N consecutive failed reads, reset the HX711 (SCK high for > 60 µs,
+  then low) and show "Scale error" on screen instead of "settling…".
+- Reject implausible jumps and only capture weights from consecutive valid
+  reads (the stability window already helps).
+
+**Done when:** zero failed reads over 30 minutes in normal use (battery and
+charger), with the audio enabled.
+
 ## Next: on-device Wi-Fi screen (requested 2026‑11‑25)
 
 **Goal.** Change the Tagger's Wi-Fi network from the touchscreen, at any time,

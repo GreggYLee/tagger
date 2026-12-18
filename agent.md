@@ -322,7 +322,7 @@ speaker (16 kHz, mono). The speaker amplifier is enabled by TCA9554 **EXIO7**
 (PA_CTRL), an internal `switch` that is ALWAYS_ON. A speaker is plugged into the
 board's SPK connector. There is no built-in buzzer.
 
-**HX711 incident (2026‑12‑17), resolved: computer USB data connection.**
+**HX711 incident (2026‑12‑17), OPEN, see TODO.md "Open issue: scale (HX711) dropouts".** Earlier belief (not confirmed; the user later reported it may still occur):
 The scale read `DOUT pin not high after reading (data 0x0)` in bursts (and
 gave corrupted weights) **only while the Tagger was plugged into a computer's
 USB data port**, which was always the case while debugging, since logs need
