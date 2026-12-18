@@ -322,14 +322,16 @@ speaker (16 kHz, mono). The speaker amplifier is enabled by TCA9554 **EXIO7**
 (PA_CTRL), an internal `switch` that is ALWAYS_ON. A speaker is plugged into the
 board's SPK connector. There is no built-in buzzer.
 
-**HX711 incident (2026‑12‑17):** after the audio was added, the scale read
-`DOUT pin not high after reading (data 0x0)` on every sample, even with the
-audio reverted and in the non-audio system_check firmware. It recovered
-briefly after a full power-off, then failed again, and then worked again
-with the audio enabled. That makes it an **intermittent HX711 connection**,
-not the audio firmware. If it recurs, reseat the HX711 wires (SCK pin 7, DT
-pin 5, VCC, GND) and watch the log while wiggling them. "data 0x0 + DOUT
-low" means the HX711's clock or power isn't arriving.
+**HX711 incident (2026‑12‑17), resolved: computer USB data connection.**
+The scale read `DOUT pin not high after reading (data 0x0)` in bursts (and
+gave corrupted weights) **only while the Tagger was plugged into a computer's
+USB data port**, which was always the case while debugging, since logs need
+USB. On a USB charger or battery it works correctly (user-verified). Probable
+cause: computer ground/supply noise (ground loop) coupling into the HX711's
+long, high-gain lines. Audio, tones, dimming and amplifier state were **not**
+the cause. Several reverts were made chasing them, so don't repeat that.
+To debug the scale with logs, use a USB isolator or a powered hub (a ferrite
+may help), or judge scale behaviour on charger/battery power.
 
 ## Idle dimming (verified 2026‑12‑17)
 Power saving: with **no spool present** (no tag latched and weight ≤
