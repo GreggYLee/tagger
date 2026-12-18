@@ -4,7 +4,7 @@ A filament spool tagger with a touchscreen, two NFC readers and a scale. It is
 built on [OpenSpool](https://github.com/spuder/OpenSpool) and runs on a
 Waveshare ESP32‑S3 3.5" touch LCD board.
 
-- Two **PN532** NFC readers read and write OpenSpool NFC tags (NTAG215/216).
+- Two **PN532** NFC readers identify each spool by its two tags, linked in [Spoolman](https://github.com/Donkie/Spoolman).
 - An **HX711** load cell weighs the spool.
 - The 3.5" touchscreen (480×320, mounted landscape) shows reader and scale status.
 
@@ -100,11 +100,25 @@ esptool --port /dev/ttyACM0 write-flash 0 firmware-backup/factory_backup_16MB.bi
 
 ## Roadmap
 
-1. ~~Rewire the readers to SPI and soak-test both readers~~ (done)
-2. ~~ESPHome firmware with touchscreen UI for tag status and spool weight~~ (done)
-3. Two-tag spool capture with one Send weight button (see [TODO.md](TODO.md)).
-4. Verify OpenSpool tags end to end with NTAG215s.
-5. Write tags from the touchscreen.
+**Done**
+- **v0.1:** Scan screen backed by Spoolman. Two PN532 readers latch both tags
+  of a spool, the calibrated scale captures a stable weight, and **Send weight**
+  updates Spoolman. **New spool** creates the record and **Link to spool…** adds
+  tags to an existing one. A paired Spoolman web page opens the spool
+  automatically.
+- **v0.2:** battery indicator (charge %, charging/USB, low-battery warning).
+
+**Next**
+- On-device **Wi-Fi screen**: pick a network and enter its password on the
+  touchscreen, with no flashing needed (see [TODO.md](TODO.md)).
+
+**Backlog**
+- Wire the PN532 RSTPDN pins to GPIO39/40 so the firmware can hard-reset a hung reader.
+- Ideas, not planned: OpenSpool NDEF tags (NTAG215), writing tags from the
+  touchscreen, a Bambu printer link.
+
+Spool, filament and vendor details are edited in the Spoolman web interface
+by design. The Tagger handles scanning, weighing, creating and linking.
 
 ## Project Photos
 
