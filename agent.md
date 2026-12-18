@@ -322,16 +322,22 @@ speaker (16 kHz, mono). The speaker amplifier is enabled by TCA9554 **EXIO7**
 (PA_CTRL), an internal `switch` that is ALWAYS_ON. A speaker is plugged into the
 board's SPK connector. There is no built-in buzzer.
 
-**HX711 incident (2026‑12‑17), OPEN, see TODO.md "Open issue: scale (HX711) dropouts".** Earlier belief (not confirmed; the user later reported it may still occur):
-The scale read `DOUT pin not high after reading (data 0x0)` in bursts (and
-gave corrupted weights) **only while the Tagger was plugged into a computer's
-USB data port**, which was always the case while debugging, since logs need
-USB. On a USB charger or battery it works correctly (user-verified). Probable
-cause: computer ground/supply noise (ground loop) coupling into the HX711's
-long, high-gain lines. Audio, tones, dimming and amplifier state were **not**
-the cause. Several reverts were made chasing them, so don't repeat that.
-To debug the scale with logs, use a USB isolator or a powered hub (a ferrite
-may help), or judge scale behaviour on charger/battery power.
+**HX711 incident (2026‑12‑17), RESOLVED: bad solder joint on a ground wire.**
+Symptom: bursts of `DOUT pin not high after reading (data 0x0)`, screen stuck on
+"settling…", corrupt weights. It looked like the audio, then the computer USB
+connection, and several firmware reverts chased those. Neither was the cause.
+Lesson: **check wiring and solder joints first** when the HX711 misbehaves, and
+use the web page's live log (no USB cable attached) to diagnose. The audio
+setup (amplifier always on, original volume) is fine.
+
+## Web page (added 2026‑12‑17)
+ESPHome `web_server` v3, port 80, assets embedded (`local: true`), `log: true`.
+Read-only, with no login: shows Spool weight, Battery %, Battery voltage, Battery
+charging and USB power (template sensors published from the AXP2101 interval),
+plus the live log. Tare and Backlight are `internal: true` so the page can't
+change anything. REST: `GET /sensor/<Name>` (by entity *name*, URL-encoded),
+e.g. `/sensor/Spool%20weight`. A full settings/calibration page was requested
+and is pending answers (battery-calibration meaning, settings list, logging).
 
 ## Idle dimming (verified 2026‑12‑17)
 Power saving: with **no spool present** (no tag latched and weight ≤
