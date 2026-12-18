@@ -38,7 +38,8 @@ class TaggerApp : public Component {
   void set_reset_threshold(float g) { this->reset_threshold_ = g; }
   void set_placeholder_filament(const std::string &n) { this->placeholder_name_ = n; }
   void set_tare_action(std::function<void()> f) { this->tare_action_ = std::move(f); }
-  void set_beep_action(std::function<void()> f) { this->beep_action_ = std::move(f); }
+  // Called with 1 when the first tag latches and 2 when the second does.
+  void set_beep_action(std::function<void(int)> f) { this->beep_action_ = std::move(f); }
 
   // ---- inputs (called from YAML lambdas)
   void on_tag(int reader, const std::string &uid, const std::string &format);
@@ -107,7 +108,7 @@ class TaggerApp : public Component {
   uint32_t last_refresh_{0};
   std::string reader_prefix_{"tagger"};
   std::function<void()> tare_action_;
-  std::function<void()> beep_action_;
+  std::function<void(int)> beep_action_;
 
   TagSlot slots_[2];
   int spool_id_{0};        // resolved spool, 0 = none

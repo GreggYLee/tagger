@@ -313,13 +313,23 @@ with ⚡ on USB or charging, and red below 15 % on battery. Reading at the
 time: 4.10 V, 100 %, charge done on USB.
 
 ## Audio chime (verified 2026‑12‑17)
-A short RTTTL chime (`both:d=16,o=6,b=200:c,e`, `rtttl` gain 0.6) plays once
-when the **second** tag of a spool latches (`TaggerApp::set_beep_action`,
-fired in `on_tag` for slot 1). Hardware: ES8311 codec at I²C 0x18 (`audio_dac`)
+RTTTL tones via `TaggerApp::set_beep_action(int)` (gain 0.6): a short pip
+(`first:d=32,o=6,b=200:c`) when the **first** tag latches and a two-note chime
+(`both:d=16,o=6,b=200:c,e`) when the **second** latches. Each plays once per
+spool; re-reads of latched tags don't repeat it. Hardware: ES8311 codec at I²C 0x18 (`audio_dac`)
 and I²S MCLK GPIO12, BCLK GPIO13, LRCK GPIO15, DOUT GPIO16 → `i2s_audio`
 speaker (16 kHz, mono). The speaker amplifier is enabled by TCA9554 **EXIO7**
 (PA_CTRL), an internal `switch` that is ALWAYS_ON. A speaker is plugged into the
 board's SPK connector. There is no built-in buzzer.
+
+**HX711 incident (2026‑12‑17):** after the audio was added, the scale read
+`DOUT pin not high after reading (data 0x0)` on every sample, even with the
+audio reverted and in the non-audio system_check firmware. It recovered
+briefly after a full power-off, then failed again, and then worked again
+with the audio enabled. That makes it an **intermittent HX711 connection**,
+not the audio firmware. If it recurs, reseat the HX711 wires (SCK pin 7, DT
+pin 5, VCC, GND) and watch the log while wiggling them. "data 0x0 + DOUT
+low" means the HX711's clock or power isn't arriving.
 
 ## Recommendations / next steps
 **Next requested item: an on-device Wi-Fi screen** (see TODO.md). It is the

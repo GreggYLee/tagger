@@ -41,8 +41,10 @@ esphome:
           id(bus_board).write_readv(0x34, &r_ldo, 1, &ldo, 1);
           ESP_LOGI("tagger", "AXP2101 DCDC enable=0x%02X LDO enable=0x%02X", dcdc, ldo);
           id(app).set_tare_action([]() { id(tare_button).press(); });
-          // Short two-note chime when both tags of a spool have been read.
-          id(app).set_beep_action([]() { id(chime).play("both:d=16,o=6,b=200:c,e"); });
+          // Short single tone for the first tag, two-note chime when both are read.
+          id(app).set_beep_action([](int tag) {
+            id(chime).play(tag == 1 ? "first:d=32,o=6,b=200:c" : "both:d=16,o=6,b=200:c,e");
+          });
 
 esp32:
   board: esp32-s3-devkitc-1
