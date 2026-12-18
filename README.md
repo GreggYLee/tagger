@@ -117,3 +117,13 @@ Tagger Scale Screen
 
 <img src="documents/20261125_165022.jpg" alt="Tagger scale screen." width="50%" />
 
+
+## Credits
+
+- **Enclosure and hardware design:** the 3D-printed enclosure and hardware
+  layout come from [TigerScale V3](https://github.com/TigerTag-Project/Tiger-Scale-V3)
+  by the [TigerTag Project](https://github.com/TigerTag-Project), MIT License.
+- **Code generation:** the firmware (`esphome/`), test tools (`tools/`) and
+  documentation were written with [Claude](https://claude.com/claude-code)
+  (Anthropic's AI assistant, via Claude Code), working with the project's
+  maintainers on the real hardware.
