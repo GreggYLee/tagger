@@ -26,6 +26,7 @@ void TaggerApp::setup() {
 void TaggerApp::loop() {
   this->http_.poll();
   uint32_t now = millis();
+  this->update_dimming_(now);
   if (now - this->last_health_ > HEALTH_INTERVAL_MS || this->last_health_ == 0) {
     this->last_health_ = now == 0 ? 1 : now;
     this->check_health_();
@@ -66,6 +67,7 @@ void TaggerApp::on_tag(int reader, const std::string &uid, const std::string &fo
     ESP_LOGD(TAG, "Reader %d: tag %s ignored, two tags already latched", reader + 1, u.c_str());
     return;
   }
+  this->note_activity_();
   TagSlot &s = this->slots_[slot];
   s = TagSlot{};
   s.present = true;
@@ -106,6 +108,10 @@ void TaggerApp::on_weight(float grams) {
     return;
   uint32_t now = millis();
   this->live_ = grams;
+  if (std::isnan(this->last_activity_weight_) || std::fabs(grams - this->last_activity_weight_) > 5.0f) {
+    this->last_activity_weight_ = grams;
+    this->note_activity_();
+  }
   // Spool lifted? Only after it was on the scale while tags were latched.
   if (this->slots_[0].present) {
     if (grams > this->reset_threshold_) {
@@ -438,9 +444,53 @@ void TaggerApp::build_ui() {
   this->lbl_link_ = lv_obj_get_child(this->btn_link_, 0);
   this->btn_tare_ = make_button(side, "Tare", C_BLUE, 0, 214, 150, 52, &TaggerApp::on_tare_clicked_, this);
 
+  // Invisible full-screen catcher on the top layer: while dimmed, the first
+  // tap only wakes the screen instead of pressing whatever is underneath.
+  this->wake_overlay_ = lv_obj_create(lv_layer_top());
+  lv_obj_remove_style_all(this->wake_overlay_);
+  lv_obj_set_size(this->wake_overlay_, LV_PCT(100), LV_PCT(100));
+  lv_obj_add_flag(this->wake_overlay_, LV_OBJ_FLAG_CLICKABLE);
+  lv_obj_add_event_cb(this->wake_overlay_, &TaggerApp::on_wake_clicked_, LV_EVENT_PRESSED, this);
+  lv_obj_add_flag(this->wake_overlay_, LV_OBJ_FLAG_HIDDEN);
+
   this->ui_built_ = true;
   this->dirty_ = true;
   this->render_();
+}
+
+// ------------------------------------------------------------------ idle dimming
+bool TaggerApp::spool_present_() const {
+  return this->slots_[0].present || (!std::isnan(this->live_) && this->live_ > this->reset_threshold_);
+}
+
+void TaggerApp::note_activity_() {
+  this->last_activity_ = millis();
+  if (this->dimmed_)
+    this->update_dimming_(this->last_activity_);
+}
+
+void TaggerApp::update_dimming_(uint32_t now) {
+  if (!this->ui_built_ || !this->backlight_action_)
+    return;
+  uint32_t touch_idle = lv_display_get_inactive_time(nullptr);
+  uint32_t idle = std::min<uint32_t>(touch_idle, now - this->last_activity_);
+  bool want_dim = !this->spool_present_() && idle >= this->idle_dim_ms_;
+  if (want_dim == this->dimmed_)
+    return;
+  this->dimmed_ = want_dim;
+  ESP_LOGI(TAG, "Screen %s", want_dim ? "dimmed (idle, no spool)" : "awake");
+  this->backlight_action_(want_dim ? this->dim_brightness_ : 1.0f);
+  if (this->wake_overlay_ != nullptr) {
+    if (want_dim)
+      lv_obj_remove_flag(this->wake_overlay_, LV_OBJ_FLAG_HIDDEN);
+    else
+      lv_obj_add_flag(this->wake_overlay_, LV_OBJ_FLAG_HIDDEN);
+  }
+}
+
+void TaggerApp::on_wake_clicked_(lv_event_t *e) {
+  auto *app = static_cast<TaggerApp *>(lv_event_get_user_data(e));
+  app->note_activity_();  // swallow this tap; it only wakes the screen
 }
 
 void TaggerApp::render_() {

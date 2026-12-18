@@ -40,6 +40,10 @@ class TaggerApp : public Component {
   void set_tare_action(std::function<void()> f) { this->tare_action_ = std::move(f); }
   // Called with 1 when the first tag latches and 2 when the second does.
   void set_beep_action(std::function<void(int)> f) { this->beep_action_ = std::move(f); }
+  // Backlight: called with 0.0..1.0. Dims after idle_dim_ms with no spool present.
+  void set_backlight_action(std::function<void(float)> f) { this->backlight_action_ = std::move(f); }
+  void set_idle_dim_ms(uint32_t ms) { this->idle_dim_ms_ = ms; }
+  void set_dim_brightness(float b) { this->dim_brightness_ = b; }
 
   // ---- inputs (called from YAML lambdas)
   void on_tag(int reader, const std::string &uid, const std::string &format);
@@ -109,6 +113,19 @@ class TaggerApp : public Component {
   std::string reader_prefix_{"tagger"};
   std::function<void()> tare_action_;
   std::function<void(int)> beep_action_;
+  std::function<void(float)> backlight_action_;
+
+  // idle dimming
+  void note_activity_();
+  void update_dimming_(uint32_t now);
+  bool spool_present_() const;
+  static void on_wake_clicked_(lv_event_t *e);
+  uint32_t idle_dim_ms_{30000};
+  float dim_brightness_{0.1f};
+  uint32_t last_activity_{0};
+  float last_activity_weight_{NAN};
+  bool dimmed_{false};
+  lv_obj_t *wake_overlay_{nullptr};
 
   TagSlot slots_[2];
   int spool_id_{0};        // resolved spool, 0 = none

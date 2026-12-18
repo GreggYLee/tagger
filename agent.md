@@ -331,6 +331,17 @@ not the audio firmware. If it recurs, reseat the HX711 wires (SCK pin 7, DT
 pin 5, VCC, GND) and watch the log while wiggling them. "data 0x0 + DOUT
 low" means the HX711's clock or power isn't arriving.
 
+## Idle dimming (verified 2026‑12‑17)
+Power saving: with **no spool present** (no tag latched and weight ≤
+`reset_threshold`), the backlight fades to `dim_brightness` (10 %) after
+`idle_dim_time` (30 s) without activity. Activity = touch
+(`lv_display_get_inactive_time`), a tag latch, or a weight change > 5 g. While
+dimmed, an invisible full-screen object on `lv_layer_top()` swallows the
+first tap, so waking doesn't press a hidden button. The backlight is driven via
+`set_backlight_action(float)` → the ESPHome `light` with a 1.5 s fade-down.
+Possible further savings, if asked: backlight fully off after longer idle,
+slower PN532 polling while idle, Wi-Fi power-save or a lower CPU clock.
+
 ## Recommendations / next steps
 **Next requested item: an on-device Wi-Fi screen** (see TODO.md). It is the
 one approved addition to the UI scope.

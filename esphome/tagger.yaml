@@ -45,6 +45,12 @@ esphome:
           id(app).set_beep_action([](int tag) {
             id(chime).play(tag == 1 ? "first:d=32,o=6,b=200:c" : "both:d=16,o=6,b=200:c,e");
           });
+          id(app).set_backlight_action([](float b) {
+            auto call = id(backlight).turn_on();
+            call.set_brightness(b);
+            call.set_transition_length(b < 1.0f ? 1500 : 150);
+            call.perform();
+          });
 
 esp32:
   board: esp32-s3-devkitc-1
@@ -64,6 +70,8 @@ tagger_app:
   spoolman_url: ${spoolman_url}
   stable_band: 2.0    # g: max spread to count as stable
   stable_time: 2s
+  idle_dim_time: 30s    # dim after this long idle with no spool present
+  dim_brightness: 10%
 
 http_request:   # pulls in ESP-IDF's esp_http_client used by tagger_app
   timeout: 6s
