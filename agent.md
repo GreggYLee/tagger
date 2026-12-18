@@ -350,6 +350,22 @@ first tap, so waking doesn't press a hidden button. The backlight is driven via
 Possible further savings, if asked: backlight fully off after longer idle,
 slower PN532 polling while idle, Wi-Fi power-save or a lower CPU clock.
 
+## Battery issue (OPEN, 2026‑12‑17): see TODO.md
+Short runtime (minutes), and the % shows 100 on USB, then ~10 % shortly before
+shutdown. A read-only dump showed the **AXP2101 runs on chip defaults** (the firmware
+never configures the charger): TS temperature measurement **ON** (0x30 bit1,
+TS_CTRL 0x50 = 0x12), CV 4.20 V, ICC 200 mA, pre-charge/termination 125 mA, and
+it reports "charge done" at ~4.08 V. Waveshare's board code disables TS
+measurement ("otherwise it will cause abnormal charging"; the board has no
+thermistor) and sets CV 4.1 V, pre-charge 50 mA, termination 25 mA.
+**Do not write PMU registers until the user approves** (pending, along with the
+battery capacity). Register encodings (XPowersLib): 0x62 ICC (4 = 100 mA …
+8 = 200 mA, 9 = 300 mA … 16 = 1000 mA), 0x64 CV (1 = 4.0, 2 = 4.1, 3 = 4.2,
+4 = 4.35, 5 = 4.4 V), 0x61/0x63 in 25 mA steps, 0x16 VBUS limit
+(4 = 1500 mA), 0x24 Voff = 2.6 V + n × 0.1. The web log can be read
+remotely: `curl -N http://tagger.local/events` (`event: log` lines). A TEMP
+60 s `charger` dump interval in tagger.yaml prints these values.
+
 ## Recommendations / next steps
 **Next requested item: an on-device Wi-Fi screen** (see TODO.md). It is the
 one approved addition to the UI scope.

@@ -121,6 +121,24 @@ ota:
 #   0x01 bits6:5 current direction (01 charging, 10 discharging)
 #   0x34/0x35 VBAT in mV (14-bit), 0xA4 state of charge in %
 interval:
+  - interval: 60s   # TEMP diagnostic: read-only AXP2101 charger configuration
+    then:
+      - lambda: |-
+          auto rd = [&](uint8_t reg) -> uint8_t {
+            uint8_t v = 0;
+            id(bus_board).write_readv(0x34, &reg, 1, &v, 1);
+            return v;
+          };
+          static const int icc_ma[] = {0, 0, 0, 0, 100, 125, 150, 175, 200, 300, 400, 500, 600, 700, 800, 900, 1000};
+          static const char *cv[] = {"?", "4.00", "4.10", "4.20", "4.35", "4.40", "?", "?"};
+          static const int vbus_lim[] = {100, 500, 900, 1000, 1500, 2000, 0, 0};
+          uint8_t r16 = rd(0x16), r18 = rd(0x18), r24 = rd(0x24), r30 = rd(0x30), r50 = rd(0x50),
+                  r61 = rd(0x61), r62 = rd(0x62), r63 = rd(0x63), r64 = rd(0x64), st1 = rd(0x00), st2 = rd(0x01);
+          uint8_t icc = r62 & 0x1F;
+          ESP_LOGI("charger", "ICC=%d mA (0x62=0x%02X) CV=%s V (0x64=0x%02X) Ipre=%d mA Iterm=%d mA VBUS-limit=%d mA "
+                   "Voff=%.1f V | ADC=0x%02X (TS meas %s) TS_CTRL=0x50:0x%02X gauge/chg_ctrl=0x18:0x%02X | st1=0x%02X st2=0x%02X",
+                   icc <= 16 ? icc_ma[icc] : -1, r62, cv[r64 & 7], r64, (r61 & 0x0F) * 25, (r63 & 0x0F) * 25,
+                   vbus_lim[r16 & 7], 2.6f + (r24 & 7) * 0.1f, r30, (r30 & 0x02) ? "ON" : "off", r50, r18, st1, st2);
   - interval: 10s
     then:
       - lambda: |-

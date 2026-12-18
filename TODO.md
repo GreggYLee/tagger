@@ -110,6 +110,54 @@ Still worth doing (firmware hardening, not urgent):
 - After N consecutive failed reads, reset the HX711 (SCK high > 60 µs) and
   show "Scale error" instead of "settling…".
 
+## Open issue: battery runs only minutes; percentage unreliable (reported 2026‑12‑17)
+
+**Symptom (user).** On USB the screen and web page show **100 %**. Unplugged,
+the Tagger runs for only **a few minutes** and then shuts down. The reading was
+about 10 % just before shutdown.
+
+**Findings (read-only AXP2101 dump, via the web page log, 2026‑12‑17):**
+
+| Setting | Tagger (chip defaults, firmware writes nothing) | Waveshare factory firmware |
+|---|---|---|
+| Charge current (0x62) | 200 mA | 200 mA |
+| Charge target voltage (0x64) | **4.20 V** | 4.10 V |
+| Pre-charge / termination current | 125 mA / 125 mA | 50 mA / 25 mA |
+| Battery temperature (TS) measurement (0x30 bit1) | **ON** (TS_CTRL 0x50 = 0x12) | **disabled**: "otherwise it will cause abnormal charging" |
+| USB input limit / power-off voltage | 1500 mA / 2.6 V | same |
+| Status while on USB | "charge done" at ~4.08 V | – |
+
+**Interpretation:**
+1. The battery is probably never fully charged. The charger reports "done" at
+   ~4.08 V despite a 4.20 V target. That is consistent with the TS input enabled
+   on a board with no thermistor: the floating TS reads as out of temperature
+   range, so the charger reduces or terminates early.
+2. The gauge percentage (0xA4) is unreliable. It has no battery model, and on
+   USB it just reports 100 %.
+3. Minutes of runtime from "100 %" also suggests a small or worn cell. The
+   capacity is unknown.
+
+**Proposed fix (needs the user's OK: PMU writes, see agent.md):**
+- At every boot, apply Waveshare's charger setup: clear 0x30 bit1 (disable TS
+  measurement); pre-charge 50 mA, termination 25 mA; charge target 4.1 V
+  (Waveshare) or 4.2 V for a standard 4.2 V LiPo; charge current suited to the
+  cell (200 mA is fine for ≥ 400 mAh).
+- Then a **discharge test without USB**: charge fully, unplug, and log
+  `/sensor/Battery%20voltage` and `/sensor/Battery` every 10 s from the web page
+  until shutdown. The curve gives the real capacity and health.
+- Consider showing a voltage-based percentage, or calibrating it (the battery
+  calibration requested for the settings page), instead of the gauge value.
+
+**Waiting on the user:**
+1. Permission to write the charger settings at boot.
+2. Battery type: capacity (mAh) and nominal or charge voltage printed on the cell.
+
+**Done when:** the battery charges to its proper full voltage, the runtime matches
+its capacity, and the percentage tracks the voltage sensibly on and off USB.
+
+The read-only 60 s `charger` log dump in `esphome/tagger.yaml` (marked TEMP)
+stays until this is resolved.
+
 ## Next: on-device Wi-Fi screen (requested 2026‑11‑25)
 
 **Goal.** Change the Tagger's Wi-Fi network from the touchscreen, at any time,
